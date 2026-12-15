@@ -7,8 +7,11 @@ use Authentication\PasswordHasher\DefaultPasswordHasher;
 use Authentication\PasswordHasher\PasswordHasherInterface;
 use Crustum\Tessera\ClientRepository as ClientModelRepository;
 use Crustum\Tessera\Model\Entity\Client as ClientModel;
+use Crustum\Tessera\Tessera;
 use League\OAuth2\Server\Entities\ClientEntityInterface;
+use League\OAuth2\Server\Exception\OAuthServerException;
 use League\OAuth2\Server\Repositories\ClientRepositoryInterface;
+use Throwable;
 
 /**
  * League OAuth2 client repository.
@@ -34,20 +37,64 @@ class ClientRepository implements ClientRepositoryInterface
     {
         $record = $this->clients->findActive($clientIdentifier);
 
-        return $record instanceof ClientModel ? $this->fromClientModel($record) : null;
+        if (!$record instanceof ClientModel) {
+            return null;
+        }
+
+        if (!$record->isNew()) {
+            return $this->fromClientModel($record);
+        }
+
+        return new Client(
+            $clientIdentifier,
+            $record->name,
+            $record->redirect_uris ?? [],
+            false,
+            $record->provider,
+            array_values(array_intersect((array)$record->get('grant_types'), ['authorization_code'])),
+        );
     }
 
     /**
-     * @inheritDoc
+     * Store the given client if it has not been stored yet.
+     *
+     * @param \League\OAuth2\Server\Entities\ClientEntityInterface $client Client entity
+     * @return \League\OAuth2\Server\Entities\ClientEntityInterface
+     * @throws \League\OAuth2\Server\Exception\OAuthServerException When the client cannot be resolved
      */
-    public function validateClient(string $clientIdentifier, ?string $clientSecret, ?string $grantType): bool
+    public function persistClientEntity(ClientEntityInterface $client): ClientEntityInterface
     {
-        $record = $this->clients->findActive($clientIdentifier);
+        if (
+            !$this->clients->isStatelessIdentifier($client->getIdentifier()) &&
+            !$this->clients->isResolvableIdentifier($client->getIdentifier())
+        ) {
+            return $client;
+        }
 
-        return $record instanceof ClientModel
-            && $clientSecret !== null
-            && $clientSecret !== ''
-            && $this->hasher->check($clientSecret, (string)$record->get('secret'));
+        $record = $this->clients->findActive($client->getIdentifier());
+
+        if (!$record instanceof ClientModel) {
+            throw OAuthServerException::accessDenied('The client could not be resolved.');
+        }
+
+        if ($record->isNew()) {
+            try {
+                Tessera::clientsTable()->saveOrFail($record);
+            } catch (Throwable) {
+                /** @var \Crustum\Tessera\Model\Entity\Client|null $stored */
+                $stored = Tessera::clientsTable()->find()
+                    ->where(['id' => $record->get('id'), 'revoked' => false])
+                    ->first();
+
+                if (!$stored instanceof ClientModel) {
+                    throw OAuthServerException::accessDenied('The client could not be resolved.');
+                }
+
+                $record = $stored;
+            }
+        }
+
+        return $this->fromClientModel($record);
     }
 
     /**
@@ -61,6 +108,19 @@ class ClientRepository implements ClientRepositoryInterface
         return $this->fromClientModel(
             $this->clients->personalAccessClient($provider),
         );
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function validateClient(string $clientIdentifier, ?string $clientSecret, ?string $grantType): bool
+    {
+        $record = $this->clients->findActive($clientIdentifier);
+
+        return $record instanceof ClientModel
+            && $clientSecret !== null
+            && $clientSecret !== ''
+            && $this->hasher->check($clientSecret, (string)$record->get('secret'));
     }
 
     /**

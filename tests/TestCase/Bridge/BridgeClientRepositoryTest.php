@@ -43,6 +43,7 @@ class BridgeClientRepositoryTest extends TestCase
             '$2y$10$WgqU4wQpfsARCIQk.nPSOOiNkrMpPVxQiLCFUt8comvQwh1z6WFMG',
             ['setter' => false],
         );
+        $client->setNew(false);
 
         $clientModelRepository = Double::for(ClientRepository::class);
         $clientModelRepository->allows('findActive')->returns($client);

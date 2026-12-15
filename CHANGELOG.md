@@ -5,6 +5,42 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0]
+
+### Added
+
+- Stateless authorization-code clients: a client can be issued an opaque
+  `tessera_sc_*` identifier carrying its encrypted registration (name,
+  redirect URIs, extra attributes) without writing a database row. The row
+  is created only when a user approves the authorization request; unapproved
+  identifiers expire after `Tessera::statelessClientsExpireIn()` (default 30
+  days) and deleted or revoked clients are never silently restored. Stateless
+  clients are always public (no secret) and restricted to the
+  authorization-code and refresh-token grants, so scanners and per-install
+  registrations cannot spam `oauth_clients`. Hosts can tell such clients
+  apart with `Client::stateless()` (UUID v5-derived keys; regular clients
+  keep working unchanged).
+- Custom client identifiers through a resolver callback:
+  `Tessera::resolveClientsUsing()` maps arbitrary identifiers (for example a
+  client metadata URL) to stored or on-the-fly clients. Whether an identifier
+  goes to the resolver is decided by the client model
+  (`Client::isValidUniqueId()`, UUID by default and overridable for key types
+  such as ULIDs), so valid custom IDs never hit the resolver. Unsaved resolved
+  clients are constrained to the authorization-code grant with no secret and
+  are persisted only after user approval, with the redirect URI re-validated
+  on approval.
+- Redirect-URI validation when an authorization code is persisted for a
+  stateless or resolved client: the code is refused with `access_denied` if
+  the URI is no longer registered for the client.
+
+### Changed
+
+- Refresh tokens without a stored access token now count as revoked.
+- Key generation works with either phpseclib v3 or v4
+  (`phpseclib/phpseclib: ^3.0|^4.0.1`, v3 preferred when installed).
+- New `ramsey/uuid` dependency for deriving deterministic storage keys for
+  stateless and resolved clients.
+
 ## [1.1.0] - 2026-10-09
 
 ### Added

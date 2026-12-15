@@ -9,6 +9,7 @@ use Crustum\Tessera\Model\Entity\Client;
 use Crustum\Tessera\Test\Factory\ClientFactory;
 use Crustum\Tessera\Test\TestCase\Feature\TesseraTestCase;
 use Crustum\Tessera\Tessera;
+use TestApp\Model\Table\UlidClientsTable;
 
 /**
  * ClientRepository identifier guard unit tests.
@@ -16,11 +17,27 @@ use Crustum\Tessera\Tessera;
 class ClientRepositoryTest extends TesseraTestCase
 {
     /**
+     * @var list<string>
+     */
+    protected array $fixtures = [
+        \Crustum\Tessera\Test\Fixture\UsersFixture::class,
+        \Crustum\Tessera\Test\Fixture\OauthClientsFixture::class,
+        \Crustum\Tessera\Test\Fixture\UlidOauthClientsFixture::class,
+        \Crustum\Tessera\Test\Fixture\OauthAuthCodesFixture::class,
+        \Crustum\Tessera\Test\Fixture\OauthAccessTokensFixture::class,
+        \Crustum\Tessera\Test\Fixture\OauthRefreshTokensFixture::class,
+        \Crustum\Tessera\Test\Fixture\OauthDeviceCodesFixture::class,
+    ];
+
+    /**
      * @return void
      */
     protected function tearDown(): void
     {
         Tessera::$clientUuids = true;
+        Tessera::resolveClientsUsing(null);
+        Tessera::useClientModel(Client::class);
+        TableRegistry::getTableLocator()->clear();
 
         parent::tearDown();
     }
@@ -89,6 +106,59 @@ class ClientRepositoryTest extends TesseraTestCase
             $this->assertTrue($model->isValidUniqueId('01ARZ3NDEKTSV4RRFFQ69G5FAV'));
             $this->assertFalse($model->isValidUniqueId('550e8400-e29b-41d4-a716-446655440000'));
         } finally {
+            Tessera::useClientModel(Client::class);
+            TableRegistry::getTableLocator()->clear();
+        }
+    }
+
+    /**
+     * Custom unique IDs are never passed to the client resolver.
+     *
+     * A ULID-keyed table backs the lookup, so `find()` with a valid ULID
+     * exercises the real table dispatch without touching the resolver.
+     *
+     * @return void
+     */
+    public function testCustomUniqueIdClientIdsAreNotPassedToTheResolver(): void
+    {
+        Tessera::useClientModel(UlidClient::class);
+
+        $locator = TableRegistry::getTableLocator();
+        $locator->clear();
+        /** @var \TestApp\Model\Table\UlidClientsTable $table */
+        $table = new UlidClientsTable(['alias' => 'Clients']);
+        $locator->set('Tessera.Clients', $table);
+
+        Tessera::resolveClientsUsing(static function (): never {
+            throw new RuntimeException('Unexpected resolver call.');
+        });
+
+        try {
+            $ulid = '01ARZ3NDEKTSV4RRFFQ69G5FAV';
+            $client = $table->newEntity([
+                'name' => 'ULID Client',
+                'secret' => null,
+                'provider' => null,
+                'revoked' => false,
+                'redirect_uris' => [],
+                'grant_types' => ['client_credentials'],
+            ]);
+            $client->set('id', $ulid);
+            $table->saveOrFail($client);
+
+            $repository = new ClientRepository();
+
+            $this->assertFalse($repository->isResolvableIdentifier($ulid));
+            $this->assertTrue($repository->isResolvableIdentifier('550e8400-e29b-41d4-a716-446655440000'));
+            $this->assertTrue($repository->isResolvableIdentifier('https://client.example.com/oauth/metadata.json'));
+
+            $found = $repository->find($ulid);
+            $this->assertNotNull($found);
+            $this->assertSame($ulid, (string)$found->get('id'));
+            $this->assertSame($ulid, (string)$repository->findActive($ulid)?->get('id'));
+            $this->assertNull($repository->find('01ARZ3NDEKTSV4RRFFQ69G5FAW'));
+        } finally {
+            Tessera::resolveClientsUsing(null);
             Tessera::useClientModel(Client::class);
             TableRegistry::getTableLocator()->clear();
         }
