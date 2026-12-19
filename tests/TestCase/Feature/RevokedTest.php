@@ -25,6 +25,16 @@ use DateTimeImmutable;
  */
 class RevokedTest extends TestCase
 {
+    /**
+     * @var list<string>
+     */
+    protected array $fixtures = [
+        \Crustum\Tessera\Test\Fixture\OauthAuthCodesFixture::class,
+        \Crustum\Tessera\Test\Fixture\OauthAccessTokensFixture::class,
+        \Crustum\Tessera\Test\Fixture\OauthRefreshTokensFixture::class,
+        \Crustum\Tessera\Test\Fixture\OauthDeviceCodesFixture::class,
+    ];
+
     private const CLIENT_ID = '019c9d23-9763-7303-9bdb-3a0a6bf0ef90';
 
     private const TOKEN_ID = 'token-id-001';
@@ -158,6 +168,27 @@ class RevokedTest extends TestCase
     /**
      * @return void
      */
+    public function testARefreshTokenWithoutAnAccessTokenIsRevoked(): void
+    {
+        $repository = $this->refreshTokenRepository();
+
+        $refreshToken = new RefreshToken();
+        $refreshToken->setIdentifier('orphan-refresh-token');
+
+        $accessToken = new AccessToken('1', [], new Client(self::CLIENT_ID, 'name', ['redirect']));
+        $accessToken->setIdentifier('missing-access-token');
+
+        $refreshToken->setAccessToken($accessToken);
+        $refreshToken->setExpiryDateTime(new DateTimeImmutable());
+
+        $repository->persistNewRefreshToken($refreshToken);
+
+        $this->assertTrue($repository->isRefreshTokenRevoked('orphan-refresh-token'));
+    }
+
+    /**
+     * @return void
+     */
     public function testItCanDetermineIfADeviceCodeIsRevoked(): void
     {
         $repository = $this->deviceCodeRepository();
@@ -257,6 +288,9 @@ class RevokedTest extends TestCase
     {
         $accessToken = new AccessToken('1', [], new Client(self::CLIENT_ID, 'name', ['redirect']));
         $accessToken->setIdentifier(self::ACCESS_TOKEN_ID);
+        $accessToken->setExpiryDateTime(new DateTimeImmutable());
+
+        $this->accessTokenRepository()->persistNewAccessToken($accessToken);
 
         $refreshToken = new RefreshToken();
         $refreshToken->setIdentifier($id);

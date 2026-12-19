@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace Crustum\Tessera\Test\Factory;
 
 use CakephpFixtureFactories\Factory\BaseFactory;
-use Faker\Generator;
+use CakephpFixtureFactories\Generator\GeneratorInterface;
 
 /**
  * Test factory for OAuth clients.
@@ -24,17 +24,17 @@ class ClientFactory extends BaseFactory
     /**
      * @return void
      */
-    protected function setDefaultTemplate(): void
+    public function definition(GeneratorInterface $generator): array
     {
-        $this->setDefaultData(fn(Generator $faker): array => [
+        return [
             'owner_id' => null,
             'owner_type' => null,
-            'name' => $faker->company(),
-            'secret' => $faker->sha1(),
-            'redirect_uris' => [$faker->url()],
+            'name' => $generator->company(),
+            'secret' => $generator->sha1(),
+            'redirect_uris' => [$generator->url()],
             'grant_types' => ['authorization_code', 'refresh_token'],
             'revoked' => false,
-        ]);
+        ];
     }
 
     /**
@@ -42,9 +42,9 @@ class ClientFactory extends BaseFactory
      *
      * @return $this
      */
-    public function asPublic()
+    public function asPublic(): BaseFactory
     {
-        return $this->patchData([
+        return $this->state([
             'secret' => null,
         ]);
     }
@@ -54,9 +54,9 @@ class ClientFactory extends BaseFactory
      *
      * @return $this
      */
-    public function asPasswordClient()
+    public function asPasswordClient(): BaseFactory
     {
-        return $this->patchData([
+        return $this->state([
             'grant_types' => ['password', 'refresh_token'],
             'redirect_uris' => [],
         ]);
@@ -67,9 +67,9 @@ class ClientFactory extends BaseFactory
      *
      * @return $this
      */
-    public function asPersonalAccessTokenClient()
+    public function asPersonalAccessTokenClient(): BaseFactory
     {
-        return $this->patchData([
+        return $this->state([
             'grant_types' => ['personal_access'],
             'redirect_uris' => [],
         ]);
@@ -80,9 +80,9 @@ class ClientFactory extends BaseFactory
      *
      * @return $this
      */
-    public function asImplicitClient()
+    public function asImplicitClient(): BaseFactory
     {
-        return $this->patchData([
+        return $this->state([
             'grant_types' => ['implicit'],
             'secret' => null,
         ]);
@@ -93,9 +93,9 @@ class ClientFactory extends BaseFactory
      *
      * @return $this
      */
-    public function asClientCredentials()
+    public function asClientCredentials(): BaseFactory
     {
-        return $this->patchData([
+        return $this->state([
             'grant_types' => ['client_credentials'],
             'redirect_uris' => [],
         ]);
@@ -106,9 +106,9 @@ class ClientFactory extends BaseFactory
      *
      * @return $this
      */
-    public function asDeviceCodeClient()
+    public function asDeviceCodeClient(): BaseFactory
     {
-        return $this->patchData([
+        return $this->state([
             'grant_types' => ['urn:ietf:params:oauth:grant-type:device_code', 'refresh_token'],
             'redirect_uris' => [],
         ]);

@@ -37,8 +37,12 @@ class ClientsTable extends Table
 
         $this->addBehavior('Timestamp');
 
-        $this->getSchema()->setColumnType('redirect_uris', 'json');
-        $this->getSchema()->setColumnType('grant_types', 'json');
+        $schema = $this->getSchema();
+        foreach (['redirect_uris', 'grant_types'] as $column) {
+            if ($schema->hasColumn($column)) {
+                $schema->setColumnType($column, 'json');
+            }
+        }
 
         $this->hasMany('Tokens', [
             'className' => TokensTable::class,

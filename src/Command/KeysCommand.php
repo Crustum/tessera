@@ -9,6 +9,7 @@ use Cake\Console\ConsoleIo;
 use Cake\Console\ConsoleOptionParser;
 use Crustum\Tessera\Tessera;
 use Override;
+use phpseclib3\Crypt\RSA as LegacyRSA;
 use phpseclib4\Crypt\RSA;
 
 /**
@@ -67,7 +68,9 @@ class KeysCommand extends Command
         }
 
         $length = (int)$args->getOption('length');
-        $key = RSA::createKey($length > 0 ? $length : 4096);
+        $key = class_exists(LegacyRSA::class)
+            ? LegacyRSA::createKey($length > 0 ? $length : 4096)
+            : RSA::createKey($length > 0 ? $length : 4096);
 
         file_put_contents($publicKey, (string)$key->getPublicKey());
         file_put_contents($privateKey, (string)$key);

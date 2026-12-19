@@ -75,9 +75,21 @@ class RefreshTokenRepository implements RefreshTokenRepositoryInterface
      */
     public function isRefreshTokenRevoked(string $tokenId): bool
     {
-        return !Tessera::refreshTokensTable()->exists([
-            'id' => $tokenId,
-            'revoked' => false,
-        ]);
+        $row = Tessera::refreshTokensTable()->find()
+            ->select(['access_token_id'])
+            ->where(['id' => $tokenId, 'revoked' => false])
+            ->first();
+
+        if ($row === null) {
+            return true;
+        }
+
+        $accessTokenId = (string)$row->get('access_token_id');
+
+        if ($accessTokenId === '') {
+            return true;
+        }
+
+        return !Tessera::tokensTable()->exists(['id' => $accessTokenId]);
     }
 }
