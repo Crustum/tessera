@@ -4,7 +4,11 @@ declare(strict_types=1);
 namespace Crustum\Tessera;
 
 use Cake\Core\Configure;
-use Laminas\Diactoros\Response;
+use Cake\Http\Response;
+use Cake\Http\ResponseFactory;
+use Cake\Http\ServerRequestFactory;
+use Cake\Http\StreamFactory;
+use Cake\Http\UploadedFileFactory;
 use League\OAuth2\Server\AuthorizationServer;
 use Psr\Http\Message\ServerRequestInterface;
 use Symfony\Bridge\PsrHttpMessage\Factory\PsrHttpFactory;
@@ -56,7 +60,12 @@ class PersonalAccessTokenFactory
     {
         $url = (string)(Configure::read('App.fullBaseUrl') ?? 'http://localhost');
 
-        return new PsrHttpFactory()->createRequest(Request::create($url, 'POST', [
+        return new PsrHttpFactory(
+            new ServerRequestFactory(),
+            new StreamFactory(),
+            new UploadedFileFactory(),
+            new ResponseFactory(),
+        )->createRequest(Request::create($url, 'POST', [
             'grant_type' => 'personal_access',
             'provider' => $provider,
             'user_id' => $userId,

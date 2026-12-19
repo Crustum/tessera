@@ -278,7 +278,7 @@ class TokenAuthenticatorTest extends TestCase
         $clients = Double::for(ClientRepository::class);
         $clients->allows('findActive')->with('1')->returns($this->makeClient());
 
-        $request = $this->makeCookieRequest(null, Security::encrypt('token', Security::getSalt()));
+        $request = $this->makeCookieRequest(null, base64_encode(Security::encrypt('token', Security::getSalt())));
         $authenticator = $this->makeAuthenticator($resourceServer, $userProvider, $clients);
         $expectedUser = new TokenAuthenticatorTestUser();
         $userProvider->allows('retrieveById')->with(1)->returns($expectedUser);
@@ -359,7 +359,7 @@ class TokenAuthenticatorTest extends TestCase
         $clients = Double::for(ClientRepository::class);
         $request = $this->makeCookieRequest(
             null,
-            Security::encrypt('wrong_token', Security::getSalt()),
+            base64_encode(Security::encrypt('wrong_token', Security::getSalt())),
         );
         $authenticator = $this->makeAuthenticator($resourceServer, $userProvider, $clients);
 
@@ -381,7 +381,7 @@ class TokenAuthenticatorTest extends TestCase
         $clients = Double::for(ClientRepository::class);
         $clients->allows('findActive')->with('1')->returns($this->makeClient());
 
-        $request = $this->makeCookieRequest(null, Security::encrypt('token', Security::getSalt()));
+        $request = $this->makeCookieRequest(null, base64_encode(Security::encrypt('token', Security::getSalt())));
         $authenticator = $this->makeAuthenticator($resourceServer, $userProvider, $clients);
         $expectedUser = new TokenAuthenticatorTestUser();
         $userProvider->allows('retrieveById')->with(1)->returns($expectedUser);

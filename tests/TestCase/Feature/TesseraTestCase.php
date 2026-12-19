@@ -19,6 +19,8 @@ use Crustum\Tessera\Test\Fixture\OauthDeviceCodesFixture;
 use Crustum\Tessera\Test\Fixture\OauthRefreshTokensFixture;
 use Crustum\Tessera\Test\Fixture\UsersFixture;
 use OpenSSLAsymmetricKey;
+use phpseclib3\Crypt\RSA as LegacyRSA;
+use phpseclib4\Crypt\RSA;
 use TestApp\Application;
 use TestApp\Model\Entity\User;
 
@@ -68,6 +70,8 @@ abstract class TesseraTestCase extends TestCase
         Tessera::loadKeysFrom(self::KEYS);
         Tessera::$validateKeyPermissions = false;
         $this->unlinkKeys();
+        $rsa = class_exists(LegacyRSA::class) ? LegacyRSA::class : RSA::class;
+        $rsa::forceEngine('PHP');
         $this->generateKeyPair();
     }
 
@@ -77,6 +81,8 @@ abstract class TesseraTestCase extends TestCase
     protected function tearDown(): void
     {
         $this->unlinkKeys();
+        $rsa = class_exists(LegacyRSA::class) ? LegacyRSA::class : RSA::class;
+        $rsa::forceEngine(null);
         Configure::delete('Tessera.private_key');
         Configure::delete('Tessera.public_key');
         Tessera::$validateKeyPermissions = true;

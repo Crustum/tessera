@@ -108,6 +108,13 @@ class Tessera
     public static ?DateInterval $clientCredentialsTokensExpireIn = null;
 
     /**
+     * Interval after which unapproved stateless clients expire.
+     *
+     * @var \DateInterval|null
+     */
+    public static ?DateInterval $statelessClientsExpireIn = null;
+
+    /**
      * API token cookie name.
      *
      * @var string
@@ -208,6 +215,13 @@ class Tessera
      * @var (\Closure(string): string)|null
      */
     public static ?Closure $tokenEncryptionKeyCallback = null;
+
+    /**
+     * Callback used to resolve clients by identifier.
+     *
+     * @var (\Closure(string, \Crustum\Tessera\Model\Entity\Client|null): (\Crustum\Tessera\Model\Entity\Client|null))|null
+     */
+    public static ?Closure $clientResolver = null;
 
     /**
      * Indicate that inherited scopes should be resolved (e.g. `user:read` implies `user`).
@@ -468,6 +482,23 @@ class Tessera
         }
 
         return static::$clientCredentialsTokensExpireIn = $date instanceof DateTimeInterface
+            ? DateTime::now()->diff($date)
+            : $date;
+    }
+
+    /**
+     * Get or set when unapproved stateless clients expire.
+     *
+     * @param \DateTimeInterface|\DateInterval|null $date Expiry or interval
+     * @return \DateInterval
+     */
+    public static function statelessClientsExpireIn(DateTimeInterface|DateInterval|null $date = null): DateInterval
+    {
+        if ($date === null) {
+            return static::$statelessClientsExpireIn ??= new DateInterval('P30D');
+        }
+
+        return static::$statelessClientsExpireIn = $date instanceof DateTimeInterface
             ? DateTime::now()->diff($date)
             : $date;
     }
@@ -822,6 +853,17 @@ class Tessera
     public static function encryptTokensUsing(?Closure $callback): void
     {
         static::$tokenEncryptionKeyCallback = $callback;
+    }
+
+    /**
+     * Specify the callback used to resolve clients by identifier.
+     *
+     * @param (\Closure(string, \Crustum\Tessera\Model\Entity\Client|null): (\Crustum\Tessera\Model\Entity\Client|null))|null $callback Resolver callback
+     * @return void
+     */
+    public static function resolveClientsUsing(?Closure $callback): void
+    {
+        static::$clientResolver = $callback;
     }
 
     /**

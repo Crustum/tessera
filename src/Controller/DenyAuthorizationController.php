@@ -8,7 +8,6 @@ use Cake\Http\Response;
 use Crustum\Tessera\Controller\Trait\ConvertsPsrResponsesTrait;
 use Crustum\Tessera\Controller\Trait\HandlesOAuthErrorsTrait;
 use Crustum\Tessera\Controller\Trait\RetrievesAuthRequestFromSessionTrait;
-use Laminas\Diactoros\Response as PsrResponse;
 use League\OAuth2\Server\AuthorizationServer;
 
 /**
@@ -33,7 +32,7 @@ class DenyAuthorizationController extends Controller
 
         return $this->withErrorHandling(
             fn(): Response => $this->convertResponse(
-                $server->completeAuthorizationRequest($authRequest, new PsrResponse()),
+                $server->completeAuthorizationRequest($authRequest, new Response()),
             ),
             $authRequest->getGrantTypeId() === 'implicit',
         );

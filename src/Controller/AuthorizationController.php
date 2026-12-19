@@ -21,7 +21,6 @@ use Crustum\Tessera\Model\Entity\Token;
 use Crustum\Tessera\Scope as ScopeDefinition;
 use Crustum\Tessera\Support\UserId;
 use Crustum\Tessera\Tessera;
-use Laminas\Diactoros\Response as PsrResponse;
 use League\OAuth2\Server\AuthorizationServer;
 use League\OAuth2\Server\RequestTypes\AuthorizationRequestInterface;
 use RuntimeException;
@@ -211,7 +210,7 @@ class AuthorizationController extends AppController
 
         return $this->withErrorHandling(
             fn(): Response => $this->convertResponse(
-                $server->completeAuthorizationRequest($authRequest, new PsrResponse()),
+                $server->completeAuthorizationRequest($authRequest, new Response()),
             ),
             $authRequest->getGrantTypeId() === 'implicit',
         );

@@ -7,7 +7,6 @@ use Cake\Controller\Controller;
 use Cake\Http\Response;
 use Crustum\Tessera\Controller\Trait\ConvertsPsrResponsesTrait;
 use Crustum\Tessera\Controller\Trait\HandlesOAuthErrorsTrait;
-use Laminas\Diactoros\Response as PsrResponse;
 use League\OAuth2\Server\AuthorizationServer;
 
 /**
@@ -27,7 +26,7 @@ class DeviceCodeController extends Controller
     public function index(AuthorizationServer $server): Response
     {
         return $this->withErrorHandling(fn(): Response => $this->convertResponse(
-            $server->respondToDeviceAuthorizationRequest($this->getRequest(), new PsrResponse()),
+            $server->respondToDeviceAuthorizationRequest($this->getRequest(), new Response()),
         ));
     }
 }

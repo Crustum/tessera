@@ -44,6 +44,25 @@ return [
         ],
     ],
     [
+        'table' => 'ulid_oauth_clients',
+        'columns' => [
+            'id' => ['type' => 'string', 'length' => 26, 'null' => false],
+            'owner_id' => ['type' => 'string', 'length' => 36, 'null' => true, 'default' => null],
+            'owner_type' => ['type' => 'string', 'length' => 255, 'null' => true, 'default' => null],
+            'name' => ['type' => 'string', 'length' => 255, 'null' => false],
+            'secret' => ['type' => 'string', 'length' => 255, 'null' => true, 'default' => null],
+            'provider' => ['type' => 'string', 'length' => 255, 'null' => true, 'default' => null],
+            'redirect_uris' => ['type' => 'json', 'null' => false],
+            'grant_types' => ['type' => 'json', 'null' => false],
+            'revoked' => ['type' => 'boolean', 'null' => false, 'default' => false],
+            'created' => ['type' => 'datetime', 'null' => true],
+            'modified' => ['type' => 'datetime', 'null' => true],
+        ],
+        'constraints' => [
+            'primary' => ['type' => 'primary', 'columns' => ['id']],
+        ],
+    ],
+    [
         'table' => 'oauth_auth_codes',
         'columns' => [
             'id' => ['type' => 'string', 'length' => 80, 'null' => false],

@@ -347,6 +347,12 @@ class TokenAuthenticator extends AbstractAuthenticator implements StatelessInter
 
         if (Tessera::$decryptsCookies) {
             $decrypted = Security::decrypt($xsrf, Security::getSalt());
+            if (!is_string($decrypted) || $decrypted === '') {
+                $decoded = base64_decode($xsrf, true);
+                $decrypted = is_string($decoded)
+                    ? Security::decrypt($decoded, Security::getSalt())
+                    : false;
+            }
             if (is_string($decrypted) && $decrypted !== '') {
                 return $decrypted;
             }

@@ -5,7 +5,6 @@ namespace Crustum\Tessera\Middleware;
 
 use Cake\Http\Response;
 use Crustum\Tessera\Exception\OAuthServerException;
-use Laminas\Diactoros\Response as PsrResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
@@ -25,7 +24,7 @@ class ConvertOAuthExceptionsMiddleware implements MiddlewareInterface
             return $handler->handle($request);
         } catch (OAuthServerException $oAuthServerException) {
             return $this->convertResponse(
-                $oAuthServerException->generateHttpResponse(new PsrResponse()),
+                $oAuthServerException->generateHttpResponse(new Response()),
             );
         }
     }

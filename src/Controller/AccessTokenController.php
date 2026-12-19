@@ -7,7 +7,6 @@ use Cake\Controller\Controller;
 use Cake\Http\Response;
 use Crustum\Tessera\Controller\Trait\ConvertsPsrResponsesTrait;
 use Crustum\Tessera\Controller\Trait\HandlesOAuthErrorsTrait;
-use Laminas\Diactoros\Response as PsrResponse;
 use League\OAuth2\Server\AuthorizationServer;
 
 /**
@@ -27,7 +26,7 @@ class AccessTokenController extends Controller
     public function issueToken(AuthorizationServer $server): Response
     {
         return $this->withErrorHandling(fn(): Response => $this->convertResponse(
-            $server->respondToAccessTokenRequest($this->getRequest(), new PsrResponse()),
+            $server->respondToAccessTokenRequest($this->getRequest(), new Response()),
         ));
     }
 }

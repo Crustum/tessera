@@ -17,7 +17,6 @@ use Crustum\Tessera\Tessera;
 use JMac\Testing\Double;
 use JMac\Testing\Integrations\PHPUnit\VerifiesDoubles;
 use JMac\Testing\Matching\Argument;
-use Laminas\Diactoros\Response as PsrResponse;
 use League\OAuth2\Server\AuthorizationServer;
 use League\OAuth2\Server\Exception\OAuthServerException as LeagueException;
 use League\OAuth2\Server\RequestTypes\AuthorizationRequest;
@@ -135,13 +134,13 @@ class AuthorizationControllerTest extends TestCase
         $authRequest->expects('setAuthorizationApproved')->with(true);
         $authRequest->expects('getGrantTypeId')->returns('authorization_code');
 
-        $psrResponse = new PsrResponse();
+        $psrResponse = new Response();
         $psrResponse->getBody()->write('approved');
 
         $server = Double::for(AuthorizationServer::class);
         $server->allows('validateAuthorizationRequest')->with($request)->returns($authRequest);
         $server->allows('completeAuthorizationRequest')
-            ->with($authRequest, Argument::type(PsrResponse::class))
+            ->with($authRequest, Argument::type(Response::class))
             ->returns($psrResponse);
 
         $controller = $this->makeController($request);
@@ -176,13 +175,13 @@ class AuthorizationControllerTest extends TestCase
         $authRequest->expects('setAuthorizationApproved')->with(true);
         $authRequest->expects('getGrantTypeId')->returns('authorization_code');
 
-        $psrResponse = new PsrResponse();
+        $psrResponse = new Response();
         $psrResponse->getBody()->write('approved');
 
         $server = Double::for(AuthorizationServer::class);
         $server->allows('validateAuthorizationRequest')->with($request)->returns($authRequest);
         $server->allows('completeAuthorizationRequest')
-            ->with($authRequest, Argument::type(PsrResponse::class))
+            ->with($authRequest, Argument::type(Response::class))
             ->returns($psrResponse);
 
         $controller = $this->makeController($request);
@@ -268,7 +267,7 @@ class AuthorizationControllerTest extends TestCase
             $controller->authorize($server, $clients);
         } catch (OAuthServerException $oAuthServerException) {
             $this->assertSame('The authorization server requires end-user consent.', $oAuthServerException->getMessage());
-            $httpResponse = $oAuthServerException->generateHttpResponse(new PsrResponse());
+            $httpResponse = $oAuthServerException->generateHttpResponse(new Response());
             $this->assertStringStartsWith(
                 'http://localhost?state=state&error=consent_required&error_description=',
                 $httpResponse->getHeaderLine('Location'),
@@ -310,7 +309,7 @@ class AuthorizationControllerTest extends TestCase
             $controller->authorize($server, $clients);
         } catch (OAuthServerException $oAuthServerException) {
             $this->assertSame('The authorization server requires end-user authentication.', $oAuthServerException->getMessage());
-            $httpResponse = $oAuthServerException->generateHttpResponse(new PsrResponse());
+            $httpResponse = $oAuthServerException->generateHttpResponse(new Response());
             $this->assertStringStartsWith(
                 'http://localhost?state=state&error=login_required&error_description=',
                 $httpResponse->getHeaderLine('Location'),

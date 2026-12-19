@@ -6,7 +6,6 @@ namespace Crustum\Tessera\Test\TestCase\Unit\Controller;
 use Cake\Http\Response;
 use Cake\TestSuite\TestCase;
 use Crustum\Tessera\Exception\OAuthServerException;
-use Laminas\Diactoros\Response as PsrResponse;
 use League\OAuth2\Server\Exception\OAuthServerException as LeagueException;
 use RuntimeException;
 
@@ -50,7 +49,7 @@ class HandlesOAuthErrorsTraitTest extends TestCase
         $this->assertSame(1, $caught->getCode());
         $this->assertInstanceOf(LeagueException::class, $caught->getPrevious());
 
-        $httpResponse = $caught->generateHttpResponse(new PsrResponse());
+        $httpResponse = $caught->generateHttpResponse(new Response());
 
         $this->assertJsonStringEqualsJsonString(
             '{"error":"fatal","error_description":"Error"}',

@@ -5,6 +5,7 @@ namespace Crustum\Tessera\Model\Entity;
 
 use Cake\ORM\Entity;
 use Cake\Validation\Validation;
+use Crustum\Tessera\Tessera;
 use Crustum\Tessera\Trait\ResolvesInheritedScopesTrait;
 use Override;
 
@@ -144,7 +145,30 @@ class Client extends Entity
      */
     public function firstParty(): bool
     {
+        if ($this->stateless()) {
+            return false;
+        }
+
+        if ($this->has('user_id')) {
+            return empty($this->get('user_id'));
+        }
+
         return empty($this->owner_id);
+    }
+
+    /**
+     * Determine if the client is a stateless client.
+     *
+     * @return bool
+     */
+    public function stateless(): bool
+    {
+        $key = $this->get('id');
+
+        return Tessera::$clientUuids
+            && is_string($key)
+            && Validation::uuid($key)
+            && ($key[14] ?? '') === '5';
     }
 
     /**

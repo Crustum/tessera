@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Crustum\Tessera\Test\TestCase\Unit\Controller;
 
+use Cake\Http\Response;
 use Cake\Http\ServerRequest;
 use Cake\TestSuite\TestCase;
 use Crustum\Tessera\Controller\DenyAuthorizationController;
@@ -10,7 +11,6 @@ use Crustum\Tessera\Exception\OAuthServerException;
 use JMac\Testing\Double;
 use JMac\Testing\Integrations\PHPUnit\VerifiesDoubles;
 use JMac\Testing\Matching\Argument;
-use Laminas\Diactoros\Response as PsrResponse;
 use League\OAuth2\Server\AuthorizationServer;
 use League\OAuth2\Server\Exception\OAuthServerException as LeagueException;
 use League\OAuth2\Server\RequestTypes\AuthorizationRequest;
@@ -50,7 +50,7 @@ class DenyAuthorizationControllerTest extends TestCase
                 Argument::satisfies(
                     static fn(AuthorizationRequest $request): bool => !$request->isAuthorizationApproved(),
                 ),
-                Argument::type(PsrResponse::class),
+                Argument::type(Response::class),
             )
             ->throws(new LeagueException('', 0, ''));
 
